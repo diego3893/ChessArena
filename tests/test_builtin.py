@@ -64,6 +64,19 @@ class TestSearchAgents(unittest.TestCase):
             self.assertEqual(move, "f3f7", msg="%s 没找到 Qxf7#" % (name,))
             self.assertLess(elapsed, 2.0, msg="%s 超时 %.2fs" % (name, elapsed))
 
+    def test_minimax2_finds_black_mate_in_one(self):
+        board = chess.Board(MATE_IN_1).mirror()
+        move = make_builtin("minimax2").choose_move(State(board))
+        self.assertEqual(move, "f6f2")
+        board.push_uci(move)
+        self.assertTrue(board.is_checkmate())
+
+    def test_minimax2_accounts_for_white_recapture(self):
+        state = state_of("3q2k1/8/8/8/8/8/3P4/4K3 b - - 0 1")
+        move = make_builtin("minimax2").choose_move(state)
+        self.assertIn(move, [m.uci() for m in chess.Board(state.fen).legal_moves])
+        self.assertNotEqual(move, "d8d2")  # Qxd2+ Kxd2 丢后
+
     def test_legal_on_positions(self):
         for name in ("minimax2", "minimax3", "greedy", "random"):
             agent = make_builtin(name)
@@ -89,6 +102,10 @@ class TestSearchAgents(unittest.TestCase):
         agent = Minimax2Agent()
         state = state_of("7k/5Q2/6K1/8/8/8/8/8 b - - 0 1")  # 黑方无着可走
         self.assertIsNone(agent.choose_move(state))
+
+    def test_minimax2_returns_none_after_material_draw(self):
+        state = state_of("7k/8/8/8/8/8/8/K7 b - - 0 1")
+        self.assertIsNone(make_builtin("minimax2").choose_move(state))
 
 
 class TestStockfish(unittest.TestCase):

@@ -32,8 +32,9 @@ def play_game(job: dict) -> dict:
     try:
         game = arena.new_game(white=job["white"], black=job["black"])
         rng = random.Random(job.get("opening_seed", 0))
+        max_plies = job.get("max_plies", DEFAULT_MAX_PLIES)
         for _ in range(int(job.get("opening_plies", 0))):
-            if game.over:
+            if game.over or game.ply >= max_plies:
                 break
             moves = sorted(m.uci() for m in chess.Board(game.state.fen).legal_moves)
             if not moves:
@@ -43,7 +44,7 @@ def play_game(job: dict) -> dict:
                 opening.append(move)
         player_stats = {side: {"plies": 0, "rejected": 0, "seconds": 0.0}
                         for side in ("w", "b")}
-        while not game.over and game.ply < job.get("max_plies", DEFAULT_MAX_PLIES):
+        while not game.over and game.ply < max_plies:
             side, before = game.turn, game.ply
             turn_started = time.monotonic()
             result = game.step()

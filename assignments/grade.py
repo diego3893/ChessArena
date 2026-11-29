@@ -46,6 +46,8 @@ def play_one(spec, opponent, *, swap, seed, timeout, max_plies):
             "reason": game.over_reason or "unfinished",
             "plies": game.ply,
             "rejected": len(game.rejected),
+            "agent_plies": (game.ply + 1) // 2 if mine == "w" else game.ply // 2,
+            "agent_rejected": sum(entry["side"] == mine for entry in game.rejected),
             "seconds": round(elapsed, 3),
             "score": score,
         }
@@ -76,8 +78,8 @@ def main():
     for opponent in BASELINES:
         rows = [g for g in games if g["opponent"] == opponent]
         score = sum(g["score"] for g in rows)
-        plies = sum(g["plies"] for g in rows)
-        rejected = sum(g["rejected"] for g in rows)
+        plies = sum(g["agent_plies"] for g in rows)
+        rejected = sum(g["agent_rejected"] for g in rows)
         rate = 100.0 * score / max(1, len(rows))
         illegal = 100.0 * rejected / max(1, plies + rejected)
         print("%-22s %6d %6.1f %7.1f%% %9.2f%%" % (opponent, len(rows), score, rate, illegal))

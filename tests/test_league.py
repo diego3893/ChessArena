@@ -5,7 +5,7 @@ import shutil
 import unittest
 from pathlib import Path
 
-from chessarena.league import League, compute_ratings, expected_score, score_of
+from chessarena.league import League, compute_ratings, expected_score, play_game, score_of
 
 
 class TestElo(unittest.TestCase):
@@ -61,6 +61,15 @@ class TestLeague(unittest.TestCase):
             self.assertIn("elo", row)
             self.assertIn("illegal_rate", row)
             self.assertGreaterEqual(row["games"], 1)
+
+    def test_random_opening_respects_max_plies(self):
+        for limit in (2, 0, -1):
+            with self.subTest(max_plies=limit):
+                job = self._league(openings=8, max_plies=limit).schedule()[0]
+                record = play_game(job)
+                self.assertEqual(record["reason"], "unfinished")
+                self.assertEqual(record["plies"], max(0, limit))
+                self.assertEqual(len(record["opening"]), record["plies"])
 
     def test_resume_skips_finished_games(self):
         league = self._league()
