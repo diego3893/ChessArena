@@ -14,14 +14,17 @@ class Minimax2Agent(Agent):
     name = "Minimax 深度2 (L3)"
 
     def choose_move(self, state):
+        if state.is_game_over:
+            return None
         board = chess.Board(state.fen)
+        is_white = board.turn == chess.WHITE
         best_score = None
         best_move = None
         for move in board.legal_moves:
             board.push(move)
-            score = self._minimax(board, depth=1, white_to_move=False)
+            score = self._minimax(board, depth=1, white_to_move=(board.turn == chess.WHITE))
             board.pop()
-            if best_score is None or score > best_score:
+            if best_score is None or (score > best_score if is_white else score < best_score):
                 best_score, best_move = score, move
         return best_move.uci() if best_move else None
 
