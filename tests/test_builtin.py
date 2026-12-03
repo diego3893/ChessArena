@@ -54,6 +54,35 @@ class TestEvaluation(unittest.TestCase):
 
 
 class TestSearchAgents(unittest.TestCase):
+    def test_l3_finds_mate_as_black(self):
+        board = chess.Board(MATE_IN_1).mirror()
+        move = make_builtin("minimax2").choose_move(State(board))
+        self.assertEqual(move, "f6f2")
+        board.push_uci(move)
+        self.assertTrue(board.is_checkmate())
+
+    def test_l3_captures_hanging_queen_for_either_color(self):
+        black = chess.Board("3r2k1/8/8/8/3Q4/8/8/R5K1 b - - 0 1")
+        for board, expected in ((black, "d8d4"), (black.mirror(), "d1d5")):
+            with self.subTest(turn=board.turn):
+                self.assertTrue(board.is_valid())
+                agent = make_builtin("minimax2")
+                self.assertEqual(agent.choose_move(State(board)), expected)
+
+    def test_l3_anticipates_recapture_for_either_color(self):
+        black = chess.Board("3q2k1/8/8/8/3R4/2P5/8/6K1 b - - 0 1")
+        for board, capture, recapture in ((black, "d8d4", "c3d4"),
+                                           (black.mirror(), "d1d5", "c6d5")):
+            with self.subTest(turn=board.turn):
+                self.assertTrue(board.is_valid())
+                agent = make_builtin("minimax2")
+                chosen = chess.Move.from_uci(agent.choose_move(State(board)))
+                self.assertIn(chosen, board.legal_moves)
+                # 吃车会被兵吃掉后，必须按对手最有利的回击评估。
+                self.assertNotEqual(chosen.uci(), capture)
+                board.push_uci(capture)
+                self.assertIn(chess.Move.from_uci(recapture), board.legal_moves)
+
     def test_find_mate_in_one(self):
         for name in ("minimax2", "minimax3"):
             agent = make_builtin(name)

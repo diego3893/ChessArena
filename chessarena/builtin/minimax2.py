@@ -15,11 +15,13 @@ class Minimax2Agent(Agent):
 
     def choose_move(self, state):
         board = chess.Board(state.fen)
+        perspective = 1 if board.turn == chess.WHITE else -1
         best_score = None
         best_move = None
         for move in board.legal_moves:
             board.push(move)
-            score = self._minimax(board, depth=1, white_to_move=False)
+            # 递归保留白方视角，根节点换算成当前选手的视角再比较。
+            score = perspective*self._minimax(board, depth=1, white_to_move=board.turn)
             board.pop()
             if best_score is None or score > best_score:
                 best_score, best_move = score, move
